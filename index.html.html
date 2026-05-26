@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DS IV — Painel de Saúde Bucal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --co:#1565C0;--co-bg:#DBEAFE;--co-mid:#2979FF;
+  --cb:#1B7A2F;--cb-bg:#DCFCE7;--cb-mid:#43A047;
+  --cs:#B45309;--cs-bg:#FEF3C7;--cs-mid:#F59E0B;
+  --cr:#991B1B;--cr-bg:#FEE2E2;--cr-mid:#EF4444;
+  --bg:#F1F5FB;--card:#FFF;--hdr:#0B1F3A;--nav:#0D2540;
+  --txt:#0F1C2E;--txt2:#4B6280;--txt3:#8A9BB0;
+  --brd:#DDE4EE;--sh:0 1px 10px rgba(0,0,0,.08);--sh2:0 4px 20px rgba(0,0,0,.12);
+  --r:10px;--r2:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--txt);font-size:13px;line-height:1.5}
+
+/* ═══ HEADER ═══════════════════════════════════════════ */
+.hdr{background:linear-gradient(135deg,#0B1F3A 0%,#0E2D5C 50%,#1A4A9A 100%);color:#fff;padding:16px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hdr-l{display:flex;align-items:center;gap:14px}
+.hdr-ico{width:46px;height:46px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.hdr h1{font-size:18px;font-weight:800;letter-spacing:.1px}
+.hdr p{font-size:11.5px;color:rgba(255,255,255,.55);margin-top:2px}
+.hdr-r{text-align:right;font-size:11px;color:rgba(255,255,255,.5);line-height:1.9}
+.hdr-pill{display:inline-flex;align-items:center;gap:5px;background:rgba(251,191,36,.2);border:1px solid rgba(251,191,36,.35);color:#FCD34D;border-radius:20px;padding:3px 11px;font-size:10px;font-weight:700;margin-top:4px;letter-spacing:.3px}
+
+/* ═══ TAB NAV ═══════════════════════════════════════════ */
+.tnav{background:var(--nav);display:flex;overflow-x:auto;padding:0 28px;gap:1px;border-bottom:2px solid rgba(255,255,255,.05)}
+.tnav::-webkit-scrollbar{height:3px}
+.tnav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2)}
+.tbtn{background:none;border:none;color:rgba(255,255,255,.45);padding:12px 16px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;letter-spacing:.3px;transition:color .18s,border-color .18s}
+.tbtn:hover{color:rgba(255,255,255,.75)}
+.tbtn.on{color:#fff;border-bottom-color:#60A5FA}
+
+/* ═══ FILTER BAR ════════════════════════════════════════ */
+.fbar{background:#fff;border-bottom:1px solid var(--brd);padding:9px 28px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.fl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--txt3)}
+select.fs{border:1px solid var(--brd);border-radius:var(--r2);padding:5px 10px;font-size:12px;color:var(--txt);background:#fff;outline:none;cursor:pointer;transition:border-color .2s}
+select.fs:focus{border-color:#2563EB}
+.fbtn{background:#1D4ED8;color:#fff;border:none;border-radius:var(--r2);padding:5px 14px;font-size:11px;font-weight:700;cursor:pointer;transition:background .2s}
+.fbtn:hover{background:#1E40AF}
+#fcnt{font-size:11px;color:var(--txt3);margin-left:auto}
+
+/* ═══ MAIN ══════════════════════════════════════════════ */
+.main{padding:22px 28px 50px}
+.pnl{display:none}.pnl.on{display:block}
+
+/* ═══ ALERT ═════════════════════════════════════════════ */
+.alert{background:#FFFBEB;border:1px solid #FCD34D;border-radius:var(--r2);padding:9px 14px;font-size:11.5px;color:#78350F;display:flex;align-items:center;gap:8px;margin-bottom:20px}
+
+/* ═══ KPI STRIP ═════════════════════════════════════════ */
+.krow{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:13px;margin-bottom:20px}
+.kcard{background:var(--card);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);border-left:5px solid var(--kc,#90A4AE);position:relative;overflow:hidden}
+.kcard::after{content:attr(data-ico);position:absolute;right:14px;top:12px;font-size:24px;opacity:.18}
+.klbl{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--txt3)}
+.kval{font-size:30px;font-weight:900;color:var(--kc,#607080);line-height:1.1;margin:5px 0 2px}
+.ksub{font-size:10.5px;color:var(--txt2)}
+.kbar{height:3px;background:#EFF2F8;border-radius:2px;margin-top:9px;overflow:hidden}
+.kfill{height:100%;border-radius:2px;background:var(--kc)}
+
+/* ═══ SEGMENT BAR ═══════════════════════════════════════ */
+.segwrap{background:var(--card);border-radius:var(--r);padding:16px 20px;box-shadow:var(--sh);margin-bottom:20px}
+.seglbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--txt3);margin-bottom:9px}
+.segbar{display:flex;height:22px;border-radius:var(--r2);overflow:hidden;gap:2px}
+.seg{display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;min-width:4px;transition:flex .4s}
+.seglg{display:flex;gap:18px;margin-top:9px;flex-wrap:wrap}
+.sgi{display:flex;align-items:center;gap:6px;font-size:11px}
+.sgdot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+/* ═══ GRID ══════════════════════════════════════════════ */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:20px}
+.g13{display:grid;grid-template-columns:1fr 2.8fr;gap:18px;margin-bottom:20px}
+.g21{display:grid;grid-template-columns:2.5fr 1fr;gap:18px;margin-bottom:20px}
+@media(max-width:900px){.g2,.g3,.g13,.g21{grid-template-columns:1fr}}
+.fw{grid-column:1/-1}
+
+/* ═══ CARD ══════════════════════════════════════════════ */
+.card{background:var(--card);border-radius:var(--r);padding:18px 20px;box-shadow:var(--sh)}
+.ctitle{font-size:12px;font-weight:700;color:var(--txt);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.csub{font-size:10.5px;color:var(--txt3);margin-top:-9px;margin-bottom:12px}
+.ch180{position:relative;height:180px}.ch220{position:relative;height:220px}
+.ch260{position:relative;height:260px}.ch300{position:relative;height:300px}
+.ch360{position:relative;height:360px}.ch420{position:relative;height:420px}
+.ch460{position:relative;height:460px}
+
+/* ═══ BADGE ═════════════════════════════════════════════ */
+.bdg{display:inline-flex;align-items:center;gap:3px;border-radius:4px;padding:2px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.bdg-O{background:var(--co-bg);color:var(--co)}
+.bdg-B{background:var(--cb-bg);color:var(--cb)}
+.bdg-S{background:var(--cs-bg);color:var(--cs)}
+.bdg-R{background:var(--cr-bg);color:var(--cr)}
+
+/* ═══ TABLE ═════════════════════════════════════════════ */
+.tscroll{max-height:420px;overflow-y:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:11.5px}
+.tbl th{background:#F6F8FC;color:var(--txt3);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:8px 11px;text-align:left;border-bottom:1px solid var(--brd);white-space:nowrap;position:sticky;top:0;cursor:pointer}
+.tbl th:hover{background:#EEF2F9}
+.tbl th.asc::after{content:" ▲";font-size:8px}
+.tbl th.desc::after{content:" ▼";font-size:8px}
+.tbl td{padding:8px 11px;border-bottom:1px solid #F3F5FA}
+.tbl tr:last-child td{border:none}
+.tbl tr:hover td{background:#FAFBFE}
+.rk{font-weight:700;color:var(--txt3);font-size:11px;min-width:26px}
+.rk1{color:#D97706;font-size:12px}.rk2{color:var(--txt3)}.rk3{color:#92400E}
+.tnm{font-weight:600;color:var(--txt)}
+.tscore{font-weight:800;font-size:13px}
+.tpend{color:var(--txt3);font-size:10px;font-style:italic}
+.trnd-u{color:var(--cb);font-weight:700}.trnd-d{color:var(--cr);font-weight:700}.trnd-s{color:var(--cs);font-weight:700}
+
+/* ═══ IND HEADER ════════════════════════════════════════ */
+.indh{display:flex;align-items:flex-start;gap:14px;margin-bottom:20px;background:var(--card);border-radius:var(--r);padding:18px 20px;box-shadow:var(--sh)}
+.indh-ico{width:52px;height:52px;border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+.indh h2{font-size:16px;font-weight:800}
+.indh p{font-size:11.5px;color:var(--txt2);margin-top:3px}
+.indh-thres{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.th-item{font-size:9.5px;padding:2px 8px;border-radius:12px;font-weight:700}
+
+/* ═══ IND AVG BOX ═══════════════════════════════════════ */
+.avgbox{text-align:center;padding:16px 8px 10px}
+.avg-l{font-size:9.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--txt3);font-weight:700}
+.avg-n{font-size:44px;font-weight:900;line-height:1;margin:5px 0}
+
+/* ═══ INDICATOR BARS ════════════════════════════════════ */
+.indrow{display:flex;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid #F3F5FA}
+.indrow:last-child{border:none}
+.indrow-lbl{font-size:10.5px;color:var(--txt);width:160px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.indrow-track{flex:1;height:8px;background:#EEF2F8;border-radius:4px;overflow:hidden;position:relative}
+.indrow-fill{height:100%;border-radius:4px;transition:width .5s}
+.indrow-val{font-size:10.5px;font-weight:700;width:42px;text-align:right;color:var(--txt2)}
+
+/* ═══ TREND PAGE ════════════════════════════════════════ */
+.tfilter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tfbtn{border:1.5px solid var(--brd);border-radius:20px;background:#fff;padding:5px 14px;font-size:11px;font-weight:600;cursor:pointer;color:var(--txt2);transition:all .2s}
+.tfbtn:hover{border-color:#3B82F6;color:#1D4ED8}
+.tfbtn.on{background:#1D4ED8;color:#fff;border-color:#1D4ED8}
+
+/* ═══ SCROLLBAR ═════════════════════════════════════════ */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#C5CDD9;border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-l">
+    <div class="hdr-ico">🦷</div>
+    <div>
+      <h1>Distrito Sanitário IV — Saúde Bucal</h1>
+      <p>Painel de Monitoramento Gerencial · Quadrimestre Jan–Abr 2025 · 45 ESB · 6 Indicadores</p>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <div>Secretaria de Saúde · Recife/PE</div>
+    <div class="hdr-pill">⚠ Abril em processamento</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tnav">
+  <button class="tbtn on" onclick="goTab('geral',this)">📊 Visão Geral</button>
+  <button class="tbtn" onclick="goTab('i0',this)">🦷 1ª Consulta</button>
+  <button class="tbtn" onclick="goTab('i1',this)">✅ Trat. Concluído</button>
+  <button class="tbtn" onclick="goTab('i2',this)">🔧 Taxa Exodontia</button>
+  <button class="tbtn" onclick="goTab('i3',this)">🪥 Escovação Sup.</button>
+  <button class="tbtn" onclick="goTab('i4',this)">💉 Proc. Preventivos</button>
+  <button class="tbtn" onclick="goTab('i5',this)">🛡 ART</button>
+  <button class="tbtn" onclick="goTab('trend',this)">📈 Tendências</button>
+</div>
+
+<!-- FILTERS -->
+<div class="fbar">
+  <span class="fl">Filtros</span>
+  <span class="fl">Equipe:</span>
+  <select class="fs" id="f-eq" onchange="applyF()"><option value="">Todas</option></select>
+  <span class="fl">Conceito:</span>
+  <select class="fs" id="f-co" onchange="applyF()">
+    <option value="">Todos</option>
+    <option>ÓTIMO</option><option>BOM</option><option>SUFICIENTE</option><option>REGULAR</option>
+  </select>
+  <span class="fl">Mês:</span>
+  <select class="fs" id="f-mo" onchange="applyF()">
+    <option value="">Todos</option>
+    <option value="0">Janeiro</option><option value="1">Fevereiro</option>
+    <option value="2">Março</option><option value="3">Abril</option>
+  </select>
+  <button class="fbtn" onclick="resetF()">↺ Limpar</button>
+  <span id="fcnt"></span>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- ══ VISÃO GERAL ════════════════════════════════════ -->
+<div id="pnl-geral" class="pnl on">
+  <div class="alert">⚠ <strong>Dados de Abril:</strong> Notas ainda não completamente disponibilizadas — tratadas como <em>pendentes</em> e excluídas dos cálculos automáticos.</div>
+  <div class="krow" id="kpis-g"></div>
+  <div class="segwrap">
+    <div class="seglbl">Distribuição proporcional de equipes por conceito final</div>
+    <div class="segbar" id="segbar"></div>
+    <div class="seglg" id="seglg"></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ctitle">📊 Médias por Indicador — Distrito</div>
+      <div class="csub">Média quadrimestral de cada indicador com classificação semafórica</div>
+      <div id="indrows"></div>
+    </div>
+    <div class="card">
+      <div class="ctitle">🍩 Distribuição de Conceitos Finais</div>
+      <div class="ch260"><canvas id="ch-donut"></canvas></div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:20px">
+    <div class="ctitle">🏆 Ranking Geral das Equipes <span style="font-weight:400;color:var(--txt3);font-size:11px;margin-left:6px" id="rk-sub"></span></div>
+    <div class="csub">Ordenado pela Nota Final do quadrimestre</div>
+    <div class="tscroll"><table class="tbl" id="tbl-g"><thead><tr>
+      <th>#</th><th>Equipe</th>
+      <th onclick="sortTbl('tbl-g',2)">Jan</th>
+      <th onclick="sortTbl('tbl-g',3)">Fev</th>
+      <th onclick="sortTbl('tbl-g',4)">Mar</th>
+      <th>Abr</th>
+      <th onclick="sortTbl('tbl-g',6)">Nota Final</th>
+      <th>Conceito</th>
+      <th>Tend.</th>
+    </tr></thead><tbody id="tbdy-g"></tbody></table></div>
+  </div>
+</div>
+
+<!-- ══ INDICADORES (placeholder, rendered by JS) ═══════ -->
+<div id="pnl-i0" class="pnl"></div>
+<div id="pnl-i1" class="pnl"></div>
+<div id="pnl-i2" class="pnl"></div>
+<div id="pnl-i3" class="pnl"></div>
+<div id="pnl-i4" class="pnl"></div>
+<div id="pnl-i5" class="pnl"></div>
+
+<!-- ══ TENDÊNCIAS ════════════════════════════════════════ -->
+<div id="pnl-trend" class="pnl">
+  <div class="alert">⚠ Projeção de Abril calculada por regressão linear (Jan–Mar). Valores indicativos para suporte à gestão.</div>
+  <div class="g2">
+    <div class="card" style="grid-column:1/-1">
+      <div class="ctitle">📈 Tendência Preditiva das Equipes — Nota Final Consolidada</div>
+      <div class="csub">Filtrar equipes por direção de tendência. Linha tracejada = projeção de Abril.</div>
+      <div class="tfilter" id="tfilter">
+        <button class="tfbtn on" onclick="setTF('',this)">Todas</button>
+        <button class="tfbtn" onclick="setTF('alta',this)">📈 Tendência de Alta</button>
+        <button class="tfbtn" onclick="setTF('estavel',this)">📊 Tendência Estável</button>
+        <button class="tfbtn" onclick="setTF('queda',this)">📉 Tendência de Queda</button>
+      </div>
+      <div class="ch460"><canvas id="ch-trend"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ctitle">📋 Análise de Tendência por Equipe</div>
+    <div class="csub">Baseada na variação Jan→Mar</div>
+    <div class="tscroll"><table class="tbl" id="tbl-trend"><thead><tr>
+      <th>Equipe</th><th>Jan</th><th>Fev</th><th>Mar</th>
+      <th>Previsão Abr</th><th>Variação</th><th>Tendência</th><th>Conceito Final</th>
+    </tr></thead><tbody id="tbdy-trend"></tbody></table></div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ════════════════════════════════════════════
+//  DADOS — 45 EQUIPES DS IV
+// ════════════════════════════════════════════
+const EQ=[
+ {i:"0001833235",n:"ESB MI EQ 1 - CASARAO",
+  d:[[0,0,0.07,null,0.02],[0,0,0,null,0],[0,0,0,null,0],[0,0,0,null,0],[0,0,100,null,25],[0,0,0,null,0]],nf:2.5,c:"REGULAR"},
+ {i:"0001825542",n:"ESB MI EQ 1 - VILA UNIAO",
+  d:[[0.95,0.94,1.13,null,0.76],[26.09,86.96,57.14,null,42.55],[0,2.29,0,null,0.57],[0,0,6.99,null,1.75],[81.05,53.88,97.97,null,58.23],[0,26.32,0,null,6.58]],nf:6.5,c:"BOM"},
+ {i:"0001887076",n:"ESB MI EQ 2 - VU AIRTON SENA",
+  d:[[3.98,4.76,3.73,null,3.12],[80.33,43.04,92.19,null,53.89],[4.48,7.45,0,null,2.98],[0,0,0.45,null,0.11],[74.39,64.85,90.72,null,57.49],[5.26,5.56,100,null,27.71]],nf:6.25,c:"BOM"},
+ {i:"0001799401",n:"ESB MI EQ 1 - SKYLAB",
+  d:[[0,0,0,null,0],[0,0,0,null,0],[0,0,0,null,0],[0,0,0,null,0],[0,0,0,null,0],[0,0,0,null,0]],nf:2.5,c:"REGULAR"},
+ {i:"0001833154",n:"ESB MI EQ 2 - ABENCOADA P DEUS",
+  d:[[3.58,2.30,0,null,1.47],[26.92,70.59,0,null,24.38],[23.13,10.14,0,null,8.32],[0,0,0,null,0],[30.77,41.53,0,null,18.08],[0,15.38,0,null,3.85]],nf:5.75,c:"BOM"},
+ {i:"0001888447",n:"ESB MI EQ 1 - SITIO CARDOSO",
+  d:[[0.82,1.12,2.08,null,1.01],[76.92,83.33,52.94,null,53.30],[11.67,10.45,9.52,null,7.91],[0,1.52,3.60,null,1.28],[9.38,18.92,31.72,null,15.01],[10.71,4.76,2.44,null,4.48]],nf:7.75,c:"ÓTIMO"},
+ {i:"0002486776",n:"ESB MI EQ 2 - SITIO CARDOSO",
+  d:[[0.52,0.94,1.95,null,0.85],[50,22.22,21.05,null,23.32],[6.67,21.21,9.52,null,9.35],[0,0,0,null,0],[20.37,48.98,48.12,null,29.37],[0,0,0,null,0]],nf:5.0,c:"BOM"},
+ {i:"0002039060",n:"ESB MAIS MI EQ 1 - CARANGUEJO",
+  d:[[0.98,1.43,2.47,null,1.22],[93.33,86.36,100,null,69.92],[1.23,3.28,2.29,null,1.70],[0,0,0,null,0],[30.85,49.17,39.54,null,29.89],[5,0,0,null,1.25]],nf:4.5,c:"SUFICIENTE"},
+ {i:"0002484374",n:"ESB MAIS MI EQ 2 - CARANGUEJO",
+  d:[[0,1.84,2.61,null,1.11],[0,47.62,73.33,null,30.24],[0,5.88,5.80,null,2.92],[0,0,8.40,null,2.10],[0,52.35,41.64,null,23.50],[0,0,0,null,0]],nf:5.5,c:"BOM"},
+ {i:"0002484382",n:"ESB MAIS MI EQ 3 - CARANGUEJO",
+  d:[[2.56,5.82,7.32,null,3.93],[80,34.78,100,null,53.70],[9.84,4.19,4.52,null,4.64],[0,0,35.14,null,8.79],[37.58,34.78,32.24,null,26.15],[5.26,0,0,null,1.32]],nf:8.0,c:"ÓTIMO"},
+ {i:"0002484390",n:"ESB MAIS MI EQ 4 - CARANGUEJO",
+  d:[[3.32,1.19,0.53,null,1.26],[63.33,100,80,null,60.83],[9.51,6.72,13.46,null,7.42],[0,0,22.81,null,5.70],[48.33,39,60.19,null,36.88],[0,0,0,null,0]],nf:8.0,c:"ÓTIMO"},
+ {i:"0001888625",n:"ESB MAIS MI EQ 1 - EMOCY KRAUSE",
+  d:[[0.63,0.94,0.97,null,0.64],[60,60,87.5,null,51.88],[0,0,1.09,null,0.27],[0,0,0,null,0],[9.84,12,10.81,null,8.16],[21.88,0,2.50,null,6.10]],nf:4.5,c:"SUFICIENTE"},
+ {i:"0001833197",n:"ESB MAIS MI EQ 2 - EMOCY KRAUSE",
+  d:[[1.56,1.17,2.63,null,1.34],[34.62,60,51.11,null,36.43],[0,1.82,0,null,0.46],[0,0,0,null,0],[18.07,11.32,12.90,null,10.57],[0,0,0,null,0]],nf:4.5,c:"SUFICIENTE"},
+ {i:"0002291673",n:"ESB MAIS MI EQ 3 - EMOCY KRAUSE",
+  d:[[0.92,2.32,2.83,null,1.52],[76.47,72.09,66.04,null,53.65],[2.82,4.10,0,null,1.73],[0,0,0,null,0],[43,51.78,54.14,null,37.23],[10,6.25,12,null,7.06]],nf:5.5,c:"BOM"},
+ {i:"0002484366",n:"ESB MAIS MI EQ 4 - EMOCY KRAUSE",
+  d:[[1.97,0,1.25,null,0.81],[62.5,0,100,null,40.63],[0,0,0,null,0],[0,0,0,null,0],[44.25,100,68.84,null,53.27],[13.16,0,0,null,3.29]],nf:4.5,c:"SUFICIENTE"},
+ {i:"0002485788",n:"ESB MAIS MI EQ 5 - EMOCY KRAUSE",
+  d:[[0,0,0,null,0],[0,0,0,null,0],[0,0,0,null,0],[0,0,0,null,0],[0,0,0,null,0],[0,0,0,null,0]],nf:2.5,c:"REGULAR"},
+ {i:"0002485818",n:"ESB MAIS MI EQ 6 - EMOCY KRAUSE",
+  d:[[1.83,1.25,1.43,null,1.13],[81.82,95.65,100,null,69.37],[5.84,2.48,6.25,null,3.64],[0,0,0,null,0],[33.60,35.71,41.94,null,27.81],[7.14,4.41,10.29,null,5.46]],nf:6.25,c:"BOM"},
+ {i:"0001791362",n:"ESB MI EQ 1 - SINOS",
+  d:[[1.62,1.32,1.34,null,1.07],[67.31,81.40,90.91,null,59.91],[0.59,1.72,4.67,null,1.75],[1.41,0,1.63,null,0.76],[88.97,77.57,66.49,null,58.26],[11.11,24.53,32.61,null,17.06]],nf:6.75,c:"BOM"},
+ {i:"0001757504",n:"ESB MI EQ 1 - S DAS PALMEIRAS",
+  d:[[0,2.28,1.87,null,1.04],[0,47.06,68.97,null,29.01],[0,8.96,12,null,5.24],[0,0,0,null,0],[0,38.98,42.66,null,20.41],[0,0,8.33,null,2.08]],nf:5.5,c:"BOM"},
+ {i:"0001825186",n:"ESB MI EQ 1 - VIETNA",
+  d:[[3.14,0.85,0,null,1.00],[34.88,58.33,0,null,23.30],[3.51,0,0,null,0.88],[0,0,0,null,0],[43.96,43.30,0,null,21.82],[5,0,0,null,1.25]],nf:3.5,c:"SUFICIENTE"},
+ {i:"0002485737",n:"ESB MI EQ 2 - VIETNA",
+  d:[[0,0.99,2.90,null,0.97],[0,50,42.86,null,23.22],[0,3.97,7.64,null,2.90],[0,0,0,null,0],[0,25.83,40.71,null,16.64],[0,6.38,3.51,null,2.47]],nf:3.5,c:"SUFICIENTE"},
+ {i:"0001825259",n:"ESB MI EQ 1 - COSIROF",
+  d:[[1.33,0.47,1.40,null,0.80],[25,38.46,30.77,null,23.56],[5.20,13.11,7.69,null,6.50],[0,0,0,null,0],[38.68,56.49,44.84,null,35.00],[0,0,0,null,0]],nf:5.0,c:"BOM"},
+ {i:"0002039087",n:"ESB MI EQ 2 - COSIROF",
+  d:[[0.80,0.92,0.03,null,0.44],[62.5,64.29,0,null,31.70],[7.41,5.03,0,null,3.11],[0,4.42,1.10,null,1.38],[36.11,38.33,50.88,null,31.33],[14.71,14.29,0,null,7.25]],nf:7.0,c:"BOM"},
+ {i:"0001975560",n:"ESB MI EQ 1 - ENGENHO DO MEIO",
+  d:[[0.27,0.69,0.45,null,0.35],[100,46.67,20,null,41.67],[2.68,2.38,0,null,1.27],[0,0,0,null,0],[60.77,43.81,58.33,null,40.73],[14.29,16.67,18.18,null,12.29]],nf:4.5,c:"SUFICIENTE"},
+ {i:"0001825399",n:"ESB MI EQ 2 - E DO MEIO",
+  d:[[0.16,0.79,0.20,null,0.29],[100,45,40,null,46.25],[3.33,5,5.26,null,3.40],[0,0,31.06,null,7.77],[58.21,49.31,53.33,null,40.21],[0,14.29,27.27,null,10.39]],nf:7.5,c:"BOM"},
+ {i:"0001758837",n:"ESB MI EQ 1 - BARREIRAS",
+  d:[[1.04,1.46,1.77,null,1.07],[86.36,96.77,89.47,null,68.15],[9.38,9.88,9.15,null,7.10],[0,1.79,0,null,0.45],[25.47,27.92,42.31,null,23.93],[0,14.29,25,null,9.82]],nf:7.25,c:"BOM"},
+ {i:"0001758624",n:"ESB MI EQ 1 - ROSA SELVAGEM",
+  d:[[3.73,2.31,0.34,null,1.60],[60,80,100,null,60.00],[4.35,5.43,2.22,null,3.00],[0,0,0,null,0],[62.84,61.03,57.20,null,45.27],[0,0,0,null,0]],nf:6.75,c:"BOM"},
+ {i:"0001757709",n:"ESB MI EQ 1 - BRASILIT",
+  d:[[0,2.96,2.04,null,1.25],[0,67.5,76.67,null,36.04],[0,4.38,4.08,null,2.12],[0,2.82,0,null,0.71],[0,45.59,40.94,null,21.63],[0,31.25,28,null,14.81]],nf:5.75,c:"BOM"},
+ {i:"0001833138",n:"ESB MI EQ 1 - COSME DAMIAO",
+  d:[[1.34,0.97,0.86,null,0.79],[53.57,75,94.44,null,55.75],[0,0,0,null,0],[0,0,0,null,0],[100,63.53,52.22,null,53.94],[0,0,0,null,0]],nf:4.75,c:"SUFICIENTE"},
+ {i:"0001888757",n:"ESB MI EQ 1 - JDT DE CIMA",
+  d:[[0,1.19,1.01,null,0.55],[0,50,88.89,null,34.72],[0,1.56,0,null,0.39],[0,0,0,null,0],[0,36.76,51.65,null,22.10],[0,80,40.91,null,30.23]],nf:4.25,c:"SUFICIENTE"},
+ {i:"0002291665",n:"ESB MI EQ 1 - A DE MEDEIROS",
+  d:[[0,0,0,null,0],[0,0,0,null,0],[0,0,0,null,0],[0,0,0,null,0],[0,0,0,null,0],[0,0,0,null,0]],nf:2.5,c:"REGULAR"},
+ {i:"0001888838",n:"ESB MI EQ 1 - SITIO WANDERLEY",
+  d:[[0,1.75,3.05,null,1.20],[0,83.33,100,null,45.83],[0,6.82,2.89,null,2.43],[0,0,0,null,0],[0,24.83,31.19,null,14.01],[0,0,4.84,null,1.21]],nf:4.0,c:"SUFICIENTE"},
+ {i:"0001833219",n:"ESB MI EQ 2 - SITIO WANDERLEY",
+  d:[[2.70,0.80,1.68,null,1.30],[55.36,100,72.22,null,56.90],[10.38,7.44,12.30,null,7.53],[0,0,3.78,null,0.95],[53.87,45.90,61.45,null,40.31],[31.11,20,32.14,null,20.81]],nf:8.5,c:"ÓTIMO"},
+ {i:"0002485265",n:"ESB MAIS MI EQ 1 - OL OLIVEIRA",
+  d:[[0,1.67,2.93,null,1.15],[0,100,72.73,null,43.18],[0,2.37,1.89,null,1.07],[0,0,0,null,0],[0,19.79,25.72,null,11.38],[0,2.22,10.53,null,3.19]],nf:4.25,c:"SUFICIENTE"},
+ {i:"0002402440",n:"ESB MAIS MI EQ 2 - OL OLIVEIRA",
+  d:[[0.65,2.19,1.80,null,1.16],[88.89,51.61,46.15,null,46.66],[3.70,0.67,0,null,1.09],[0,0,0,null,0],[68.49,47.51,45.91,null,40.48],[25,15.38,30,null,17.60]],nf:5.0,c:"BOM"},
+ {i:"0002484420",n:"ESB MAIS MI EQ 1 - JTERESOPOLIS",
+  d:[[1.54,1.32,1.80,null,1.17],[75,35.29,82.61,null,48.23],[6.76,7.84,3.55,null,4.54],[0,0,0,null,0],[42.15,51.61,39.60,null,33.34],[27.78,15.38,0,null,10.79]],nf:6.25,c:"BOM"},
+ {i:"0001824988",n:"ESB MAIS MI EQ 2 - JTERESOPOLIS",
+  d:[[3.11,1.65,1.50,null,1.57],[62.86,43.24,61.76,null,41.97],[0,4.11,3.52,null,1.91],[14.85,0,0,null,3.71],[69.30,57.81,40.74,null,41.96],[18.18,29.73,7.41,null,13.83]],nf:7.0,c:"BOM"},
+ {i:"0002110997",n:"ESB MAIS MI EQ 1 - VILA ARRAES",
+  d:[[0.94,0.75,1.79,null,0.87],[100,63.64,70.37,null,58.50],[0,1.06,2.50,null,0.89],[0,0,0,null,0],[21.02,28.16,25.43,null,18.65],[0,0,0,null,0]],nf:4.5,c:"SUFICIENTE"},
+ {i:"0001757881",n:"ESB MAIS MI EQ 2 - VILA ARRAES",
+  d:[[0.07,1.44,1.67,null,0.80],[0,66.67,64,null,32.67],[5,1.96,3.69,null,2.66],[0,0,0,null,0],[66.67,29.05,35.46,null,32.80],[0,0,0,null,0]],nf:4.0,c:"SUFICIENTE"},
+ {i:"0002291614",n:"ESB MAIS MI EQ 3 - VILA ARRAES",
+  d:[[0,0.76,0.83,null,0.40],[0,28.57,18.75,null,11.83],[100,4.62,10.42,null,28.76],[0,0,0,null,0],[0,16.39,17.39,null,8.45],[0,9.09,7.69,null,4.20]],nf:3.25,c:"SUFICIENTE"},
+ {i:"0002485249",n:"ESB MAIS MI EQ 4 - VILA ARRAES",
+  d:[[0.63,1.05,2.43,null,1.03],[33.33,80,61.70,null,43.76],[1.22,2.89,0.28,null,1.10],[0,0,0,null,0],[39.29,32.89,29.38,null,25.39],[23.53,0,3.57,null,6.78]],nf:4.5,c:"SUFICIENTE"},
+ {i:"0002484404",n:"ESB MAIS MI EQ 5 - VILA ARRAES",
+  d:[[1.92,1.07,1.55,null,1.14],[32,100,33.33,null,41.33],[1.49,4.12,2.46,null,2.02],[0,0,0,null,0],[45.87,50.29,46.70,null,35.72],[31.25,4.88,0,null,9.03]],nf:4.75,c:"SUFICIENTE"},
+ {i:"0002484412",n:"ESB MAIS MI EQ 6 - VILA ARRAES",
+  d:[[0.59,1.81,1.63,null,1.01],[46.15,78.05,47.37,null,42.89],[0,0.32,0.71,null,0.26],[0,0,0,null,0],[38.07,36.02,41.25,null,28.84],[0,0,18.18,null,4.55]],nf:4.25,c:"SUFICIENTE"},
+ {i:"0002485958",n:"ESB MAIS MI EQ 7 - VILA ARRAES",
+  d:[[1.34,1.24,1.47,null,1.01],[68,100,73.33,null,60.33],[37.5,32.84,22.58,null,23.23],[0,0,0,null,0],[21.31,23.68,28.70,null,18.42],[0,0,35.14,null,8.79]],nf:5.25,c:"BOM"},
+ {i:"0002484625",n:"ESB MAIS MI EQ 8 - VILA ARRAES",
+  d:[[3.75,1.18,1.01,null,1.49],[64,45.83,57.14,null,41.74],[5.34,8.86,8.56,null,5.69],[0,0,0,null,0],[43.55,39.17,31.91,null,28.66],[0,0,5,null,1.25]],nf:6.0,c:"BOM"}
+];
+
+// ════════════════════════════════════════════
+//  META DOS INDICADORES
+// ════════════════════════════════════════════
+const IM=[
+  {n:"1ª Consulta Odontológica Programática",s:"1ª Consulta",u:"ratio",clr:"#1565C0",ico:"🦷",
+   th:"ÓTIMO>1,25 · BOM 0,75–1,25 · SUFICIENTE 0,25–0,75 · REGULAR≤0,25",
+   cf:v=>v>1.25?"ÓTIMO":v>0.75?"BOM":v>0.25?"SUFICIENTE":"REGULAR",mx:5},
+  {n:"Tratamento Concluído",s:"Trat. Concluído",u:"%",clr:"#2E7D32",ico:"✅",
+   th:"ÓTIMO>75% · BOM 50–75% · SUFICIENTE 25–50% · REGULAR≤25%",
+   cf:v=>v>75?"ÓTIMO":v>50?"BOM":v>25?"SUFICIENTE":"REGULAR",mx:100},
+  {n:"Taxa de Exodontia",s:"Taxa Exodontia",u:"%",clr:"#B71C1C",ico:"🔧",
+   th:"ÓTIMO ≥3 e <10 · BOM ≥10 e <12 · SUFICIENTE ≥12 e <14 · REGULAR <3 ou ≥14",
+   cf:v=>(v>=3&&v<10)?"ÓTIMO":(v>=10&&v<12)?"BOM":(v>=12&&v<14)?"SUFICIENTE":"REGULAR",mx:20},
+  {n:"Escovação Supervisionada",s:"Escovação Sup.",u:"ratio",clr:"#7B1FA2",ico:"🪥",
+   th:"ÓTIMO>1 · BOM 0,5–1 · SUFICIENTE 0,25–0,5 · REGULAR≤0,25",
+   cf:v=>v>1?"ÓTIMO":v>0.5?"BOM":v>0.25?"SUFICIENTE":"REGULAR",mx:10},
+  {n:"Procedimentos Preventivos",s:"Proc. Preventivos",u:"%",clr:"#00838F",ico:"💉",
+   th:"ÓTIMO ≥65 e ≤85 · BOM ≥55 e <65 · SUFICIENTE ≥40 e <55 · REGULAR <40 ou >85",
+   cf:v=>(v>=65&&v<=85)?"ÓTIMO":(v>=55&&v<65)?"BOM":(v>=40&&v<55)?"SUFICIENTE":"REGULAR",mx:100},
+  {n:"ART",s:"ART",u:"%",clr:"#E65100",ico:"🛡",
+   th:"ÓTIMO>8 · BOM 6–8 · SUFICIENTE 3–6 · REGULAR≤3",
+   cf:v=>v>8?"ÓTIMO":v>6?"BOM":v>3?"SUFICIENTE":"REGULAR",mx:40}
+];
+
+const CC={ÓTIMO:"#1565C0",BOM:"#1B7A2F",SUFICIENTE:"#B45309",REGULAR:"#991B1B"};
+const CB={ÓTIMO:"#DBEAFE",BOM:"#DCFCE7",SUFICIENTE:"#FEF3C7",REGULAR:"#FEE2E2"};
+const CE={ÓTIMO:"O",BOM:"B",SUFICIENTE:"S",REGULAR:"R"};
+const MO=["Jan","Fev","Mar","Abr*"];
+
+let FD=[...EQ];
+let _ch={};
+let _tFilter="";
+let _sortState={};
+
+// ════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════
+const mean=a=>{const v=a.filter(x=>x!=null);return v.length?v.reduce((s,x)=>s+x,0)/v.length:0};
+function lr(j,f,m){
+  const v=[j,f,m].filter(x=>x!=null);
+  if(v.length<2)return v[0]??null;
+  const n=v.length,xs=v.map((_,i)=>i);
+  const xm=mean(xs),ym=mean(v);
+  let a=0,b=0;xs.forEach((x,i)=>{a+=(x-xm)*(v[i]-ym);b+=(x-xm)**2});
+  const s=b>0?a/b:0;return Math.max(0,(ym-s*xm)+s*n);
+}
+function trnd(j,f,m){
+  const v=[j,f,m].filter(x=>x!=null);
+  if(v.length<2)return"estavel";
+  const d=v[v.length-1]-v[0],ref=v[0]||.001;
+  return d/ref*100>5?"alta":d/ref*100<-5?"queda":"estavel";
+}
+function nfConcept(nf){return nf>7.5?"ÓTIMO":nf>=5?"BOM":nf>=2.6?"SUFICIENTE":nf>=2.5?"REGULAR":""}
+function bdg(c){return`<span class="bdg bdg-${CE[c]||'R'}">${c}</span>`}
+function n2(v){return v==null?'<span class="tpend">Pend.</span>':v.toFixed(2)}
+function n1(v){return v==null?'—':v.toFixed(1)}
+function sn(nm){return nm.replace("ESB MAIS MI ","").replace("ESB MI ","")}
+function kc(c){return`style="--kc:${CC[c]||'#607080'}"`}
+
+function dc(id){if(_ch[id]){try{_ch[id].destroy()}catch(e){}delete _ch[id]}}
+function mkch(id,cfg){dc(id);const c=document.getElementById(id);if(!c)return;_ch[id]=new Chart(c.getContext("2d"),cfg);return _ch[id]}
+
+function trendIcon(t){
+  if(t==="alta")return'<span class="trnd-u">▲ Alta</span>';
+  if(t==="queda")return'<span class="trnd-d">▼ Queda</span>';
+  return'<span class="trnd-s">► Estável</span>';
+}
+
+// Score for a team at a specific month filter
+function teamMonthScore(e,mo){
+  if(mo==="")return e.nf;
+  const m=parseInt(mo);
+  const scores=e.d.map(ind=>ind[m]).filter(x=>x!=null);
+  return scores.length?mean(scores):null;
+}
+
+// ════════════════════════════════════════════
+//  FILTERS
+// ════════════════════════════════════════════
+function initFilters(){
+  const sel=document.getElementById("f-eq");
+  [...EQ].sort((a,b)=>a.n.localeCompare(b.n)).forEach(e=>{
+    const o=document.createElement("option");o.value=e.i;o.textContent=sn(e.n);sel.appendChild(o);
+  });
+}
+function applyF(){
+  const eq=document.getElementById("f-eq").value;
+  const co=document.getElementById("f-co").value;
+  FD=EQ.filter(e=>(!eq||e.i===eq)&&(!co||e.c===co));
+  document.getElementById("fcnt").textContent=FD.length<EQ.length?`${FD.length}/${EQ.length} equipes`:"";
+  refreshAll();
+}
+function resetF(){
+  ["f-eq","f-co","f-mo"].forEach(id=>document.getElementById(id).value="");
+  FD=[...EQ];document.getElementById("fcnt").textContent="";refreshAll();
+}
+function refreshAll(){
+  renderGeral();
+  for(let i=0;i<6;i++)if(document.getElementById("pnl-i"+i).classList.contains("on"))renderInd(i);
+  if(document.getElementById("pnl-trend").classList.contains("on"))renderTrend();
+}
+
+// ════════════════════════════════════════════
+//  TAB SWITCHING
+// ════════════════════════════════════════════
+function goTab(id,btn){
+  document.querySelectorAll(".pnl").forEach(p=>p.classList.remove("on"));
+  document.querySelectorAll(".tbtn").forEach(b=>b.classList.remove("on"));
+  const p=document.getElementById("pnl-"+id);
+  p.classList.add("on");btn.classList.add("on");
+  if(id==="geral")renderGeral();
+  else if(id.startsWith("i"))renderInd(parseInt(id[1]));
+  else if(id==="trend")renderTrend();
+}
+
+// ════════════════════════════════════════════
+//  VISÃO GERAL
+// ════════════════════════════════════════════
+function renderGeral(){
+  renderKPIs();renderSegbar();renderIndRows();renderDonut();renderRankingG();
+}
+
+function renderKPIs(){
+  const n=FD.length;
+  const avg=(n?FD.reduce((s,e)=>s+e.nf,0)/n:0);
+  const ac=nfConcept(avg);
+  const cts={ÓTIMO:0,BOM:0,SUFICIENTE:0,REGULAR:0};
+  FD.forEach(e=>cts[e.c]++);
+  const defs=[
+    {l:"Média Geral DS IV",v:avg.toFixed(2),sub:"Conceito: "+ac,c:ac,ico:"📊",pct:avg/10},
+    {l:"Equipes ÓTIMO",v:cts["ÓTIMO"],sub:n?Math.round(cts["ÓTIMO"]/n*100)+"% do total":"0%",c:"ÓTIMO",ico:"🏆",pct:cts["ÓTIMO"]/n},
+    {l:"Equipes BOM",v:cts["BOM"],sub:n?Math.round(cts["BOM"]/n*100)+"% do total":"0%",c:"BOM",ico:"👍",pct:cts["BOM"]/n},
+    {l:"Equipes SUFICIENTE",v:cts["SUFICIENTE"],sub:n?Math.round(cts["SUFICIENTE"]/n*100)+"% do total":"0%",c:"SUFICIENTE",ico:"⚠️",pct:cts["SUFICIENTE"]/n},
+    {l:"Equipes REGULAR",v:cts["REGULAR"],sub:n?Math.round(cts["REGULAR"]/n*100)+"% do total":"0%",c:"REGULAR",ico:"🚨",pct:cts["REGULAR"]/n},
+    {l:"Total de Equipes",v:n,sub:"Quadrimestre Jan–Abr 2025",c:"",ico:"🏥",pct:n/45},
+  ];
+  document.getElementById("kpis-g").innerHTML=defs.map(d=>`
+    <div class="kcard" ${kc(d.c)} data-ico="${d.ico}">
+      <div class="klbl">${d.l}</div>
+      <div class="kval">${d.v}</div>
+      <div class="ksub">${d.sub}</div>
+      <div class="kbar"><div class="kfill" style="width:${Math.min(100,d.pct*100).toFixed(0)}%"></div></div>
+    </div>`).join("");
+}
+
+function renderSegbar(){
+  const n=FD.length;
+  const cts={ÓTIMO:0,BOM:0,SUFICIENTE:0,REGULAR:0};
+  FD.forEach(e=>cts[e.c]++);
+  const segs=[{k:"ÓTIMO",c:"#1565C0"},{k:"BOM",c:"#1B7A2F"},{k:"SUFICIENTE",c:"#B45309"},{k:"REGULAR",c:"#991B1B"}];
+  document.getElementById("segbar").innerHTML=segs.map(s=>{
+    const p=n?cts[s.k]/n*100:0;
+    return`<div class="seg" style="flex:${p};background:${s.c}" title="${s.k}: ${cts[s.k]}">${p>8?cts[s.k]:""}</div>`;
+  }).join("");
+  document.getElementById("seglg").innerHTML=segs.map(s=>`
+    <div class="sgi">
+      <div class="sgdot" style="background:${s.c}"></div>
+      <span style="color:${s.c};font-weight:700">${s.k}</span>
+      <span style="color:var(--txt3)">— ${cts[s.k]} equipes (${n?Math.round(cts[s.k]/n*100):0}%)</span>
+    </div>`).join("");
+}
+
+function renderIndRows(){
+  const rows=IM.map((m,i)=>{
+    const vals=FD.map(e=>e.d[i][4]);
+    const av=mean(vals);
+    const co=m.cf(av);
+    const pct=Math.min(100,av/m.mx*100);
+    return`<div class="indrow">
+      <div class="indrow-lbl">${m.ico} ${m.s}</div>
+      <div class="indrow-track"><div class="indrow-fill" style="width:${pct.toFixed(0)}%;background:${CC[co]}"></div></div>
+      <div class="indrow-val" style="color:${CC[co]}">${av.toFixed(2)}</div>
+      ${bdg(co)}
+    </div>`;
+  }).join("");
+  document.getElementById("indrows").innerHTML=rows;
+}
+
+function renderDonut(){
+  const cts={ÓTIMO:0,BOM:0,SUFICIENTE:0,REGULAR:0};
+  FD.forEach(e=>cts[e.c]++);
+  mkch("ch-donut",{
+    type:"doughnut",
+    data:{
+      labels:["🔵 ÓTIMO","🟢 BOM","🟡 SUFICIENTE","🔴 REGULAR"],
+      datasets:[{data:Object.values(cts),
+        backgroundColor:["#1565C0","#1B7A2F","#B45309","#991B1B"],
+        borderWidth:2.5,borderColor:"#fff"}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:"62%",
+      plugins:{legend:{position:"bottom",labels:{font:{size:11},padding:12}},
+        tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed} equipes`}}}}
+  });
+}
+
+function renderRankingG(){
+  const sorted=[...FD].sort((a,b)=>b.nf-a.nf);
+  document.getElementById("rk-sub").textContent=`— ${sorted.length} equipes`;
+  document.getElementById("tbdy-g").innerHTML=sorted.map((e,i)=>{
+    const t=trnd(mean(e.d.map(d=>d[0])),mean(e.d.map(d=>d[1])),mean(e.d.map(d=>d[2])));
+    const rkCls=i===0?"rk1":i===1?"rk2":i===2?"rk3":"";
+    const j=mean(e.d.map(d=>d[0])),f=mean(e.d.map(d=>d[1])),m=mean(e.d.map(d=>d[2]));
+    return`<tr>
+      <td><span class="rk ${rkCls}">${i===0?"🥇":i===1?"🥈":i===2?"🥉":i+1}</span></td>
+      <td><span class="tnm">${sn(e.n)}</span></td>
+      <td>${j.toFixed(2)}</td><td>${f.toFixed(2)}</td><td>${m.toFixed(2)}</td>
+      <td><span class="tpend">Pendente</span></td>
+      <td><span class="tscore" style="color:${CC[e.c]}">${e.nf.toFixed(2)}</span></td>
+      <td>${bdg(e.c)}</td>
+      <td>${trendIcon(t)}</td>
+    </tr>`;
+  }).join("");
+}
+
+// ════════════════════════════════════════════
+//  INDICADORES
+// ════════════════════════════════════════════
+function renderInd(idx){
+  const p=document.getElementById("pnl-i"+idx);
+  const m=IM[idx];
+  const vals=FD.map(e=>e.d[idx][4]);
+  const av=mean(vals);
+  const co=m.cf(av);
+  const n=FD.length;
+
+  // Monthly district avgs
+  const dm=Array.from({length:3},(_,mi)=>mean(FD.map(e=>e.d[idx][mi])));
+  const pr=lr(dm[0],dm[1],dm[2]);
+
+  // Concept distribution
+  const cts={ÓTIMO:0,BOM:0,SUFICIENTE:0,REGULAR:0};
+  FD.forEach(e=>cts[m.cf(e.d[idx][4])]++);
+
+  p.innerHTML=`
+    <div class="indh">
+      <div class="indh-ico" style="background:${m.clr}22;border:2px solid ${m.clr}44">${m.ico}</div>
+      <div>
+        <h2 style="color:${m.clr}">${m.n}</h2>
+        <p>${m.th}</p>
+        <div class="indh-thres">
+          <span class="th-item" style="background:#DBEAFE;color:#1565C0">🔵 ÓTIMO</span>
+          <span class="th-item" style="background:#DCFCE7;color:#1B7A2F">🟢 BOM</span>
+          <span class="th-item" style="background:#FEF3C7;color:#B45309">🟡 SUFICIENTE</span>
+          <span class="th-item" style="background:#FEE2E2;color:#991B1B">🔴 REGULAR</span>
+        </div>
+      </div>
+      <div style="margin-left:auto;text-align:center;flex-shrink:0;padding:4px 16px">
+        <div class="avg-l">Média DS IV</div>
+        <div class="avg-n" style="color:${CC[co]}">${av.toFixed(2)}</div>
+        ${bdg(co)}
+      </div>
+    </div>
+    <div class="alert">⚠ Abril pendente — média e ranking baseados em Jan–Mar confirmados.</div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="ctitle">📅 Evolução Mensal — Média Distrital + Previsão Abr</div>
+        <div class="ch220"><canvas id="ich-${idx}-trend"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="ctitle">🍩 Distribuição de Conceitos — ${m.s}</div>
+        <div class="ch220"><canvas id="ich-${idx}-donut"></canvas></div>
+      </div>
+    </div>
+
+    <div class="g2" style="margin-bottom:0">
+      <div class="card" style="margin-bottom:20px">
+        <div class="ctitle">📊 Comparação entre Equipes — Média Quadrimestral</div>
+        <div class="csub">Barras horizontais · ordenadas por desempenho</div>
+        <div class="ch420"><canvas id="ich-${idx}-bar"></canvas></div>
+      </div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="ctitle">🏆 Ranking — ${m.s}</div>
+        <div class="csub">Ordenado pela média do indicador</div>
+        <div class="tscroll" style="max-height:420px"><table class="tbl" id="itbl-${idx}"><thead><tr>
+          <th>#</th><th>Equipe</th><th>Jan</th><th>Fev</th><th>Mar</th><th>Abr</th><th>Média</th><th>Conceito</th>
+        </tr></thead><tbody id="itbdy-${idx}"></tbody></table></div>
+      </div>
+    </div>
+  `;
+
+  setTimeout(()=>{
+    // Trend line
+    mkch(`ich-${idx}-trend`,{
+      type:"line",
+      data:{labels:["Jan","Fev","Mar","Abr (prev.)"],datasets:[
+        {label:"Média observada",data:[...dm,null],borderColor:m.clr,backgroundColor:m.clr+"18",
+          tension:.4,fill:true,pointRadius:5,pointBackgroundColor:m.clr,borderWidth:2.5},
+        {label:"Previsão Abr",data:[null,null,dm[2],pr],borderColor:m.clr,borderDash:[6,4],
+          tension:.2,pointRadius:[0,0,0,7],pointBackgroundColor:m.clr,fill:false,borderWidth:2}
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{labels:{font:{size:10},boxWidth:14}}},
+        scales:{y:{beginAtZero:true,grid:{color:"#EEF2F8"},ticks:{font:{size:10}}},
+                x:{grid:{display:false},ticks:{font:{size:10}}}}}
+    });
+    // Donut
+    mkch(`ich-${idx}-donut`,{
+      type:"doughnut",
+      data:{labels:["🔵 ÓTIMO","🟢 BOM","🟡 SUFICIENTE","🔴 REGULAR"],
+        datasets:[{data:Object.values(cts),
+          backgroundColor:["#1565C0","#1B7A2F","#B45309","#991B1B"],
+          borderWidth:2.5,borderColor:"#fff"}]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:"60%",
+        plugins:{legend:{position:"bottom",labels:{font:{size:10},padding:10}}}}
+    });
+    // Horizontal bar comparison
+    const sorted=[...FD].sort((a,b)=>b.d[idx][4]-a.d[idx][4]);
+    const colors=sorted.map(e=>{
+      const c=m.cf(e.d[idx][4]);
+      return CC[c]+"BB";
+    });
+    mkch(`ich-${idx}-bar`,{
+      type:"bar",
+      data:{
+        labels:sorted.map(e=>sn(e.n)),
+        datasets:[
+          {label:"Média",data:sorted.map(e=>e.d[idx][4]),backgroundColor:colors,borderRadius:3},
+          {label:"Média Distrito",data:Array(sorted.length).fill(av),
+            type:"line",borderColor:"#F59E0B",borderWidth:2,borderDash:[5,3],pointRadius:0,fill:false}
+        ]
+      },
+      options:{
+        indexAxis:"y",responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{labels:{font:{size:9},boxWidth:12}}},
+        scales:{x:{beginAtZero:true,grid:{color:"#EEF2F8"},ticks:{font:{size:8}}},
+                y:{grid:{display:false},ticks:{font:{size:8}}}}
+      }
+    });
+    // Ranking table
+    document.getElementById(`itbdy-${idx}`).innerHTML=sorted.map((e,i)=>{
+      const c=m.cf(e.d[idx][4]);
+      const rkCls=i===0?"rk1":i===1?"rk2":i===2?"rk3":"";
+      return`<tr>
+        <td><span class="rk ${rkCls}">${i===0?"🥇":i===1?"🥈":i===2?"🥉":i+1}</span></td>
+        <td><span class="tnm">${sn(e.n)}</span></td>
+        <td>${n2(e.d[idx][0])}</td><td>${n2(e.d[idx][1])}</td><td>${n2(e.d[idx][2])}</td>
+        <td><span class="tpend">Pendente</span></td>
+        <td><span class="tscore" style="color:${CC[c]}">${e.d[idx][4].toFixed(2)}</span></td>
+        <td>${bdg(c)}</td>
+      </tr>`;
+    }).join("");
+  },60);
+}
+
+// ════════════════════════════════════════════
+//  TENDÊNCIAS
+// ════════════════════════════════════════════
+function setTF(f,btn){
+  _tFilter=f;
+  document.querySelectorAll(".tfbtn").forEach(b=>b.classList.remove("on"));
+  btn.classList.add("on");
+  renderTrend();
+}
+
+function renderTrend(){
+  const PAL=["#1565C0","#1B7A2F","#B45309","#991B1B","#6D28D9","#0E7490",
+             "#065F46","#7C2D12","#1E3A5F","#4A044E","#134E4A","#78350F"];
+  const teams=FD.filter(e=>{
+    if(!_tFilter)return true;
+    const j=mean(e.d.map(d=>d[0])),f=mean(e.d.map(d=>d[1])),m=mean(e.d.map(d=>d[2]));
+    return trnd(j,f,m)===_tFilter;
+  });
+
+  // Build chart datasets
+  const DS=[];
+  teams.forEach((e,idx)=>{
+    const j=mean(e.d.map(d=>d[0])),f=mean(e.d.map(d=>d[1])),m=mean(e.d.map(d=>d[2]));
+    const pr=lr(j,f,m);
+    const col=PAL[idx%PAL.length];
+    DS.push({
+      label:sn(e.n),data:[j,f,m,null],
+      borderColor:col,backgroundColor:col+"18",tension:.4,
+      pointRadius:3,borderWidth:1.8,fill:false
+    });
+    DS.push({
+      label:"_pred",data:[null,null,m,pr],
+      borderColor:col,borderDash:[5,3],tension:.2,
+      pointRadius:[0,0,0,6],pointBackgroundColor:col,fill:false,borderWidth:1.5
+    });
+  });
+
+  mkch("ch-trend",{
+    type:"line",
+    data:{labels:["Janeiro","Fevereiro","Março","Abril (previsão)"],datasets:DS},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:teams.length<=12,
+        labels:{font:{size:9},boxWidth:14,filter:item=>item.text!=="_pred"}}},
+      scales:{y:{beginAtZero:true,grid:{color:"#EEF2F8"},ticks:{font:{size:10}}},
+              x:{grid:{display:false},ticks:{font:{size:10}}}},
+      interaction:{mode:"index",intersect:false}}
+  });
+
+  // Table
+  document.getElementById("tbdy-trend").innerHTML=[...teams]
+    .map(e=>{
+      const j=mean(e.d.map(d=>d[0])),f=mean(e.d.map(d=>d[1])),m=mean(e.d.map(d=>d[2]));
+      const pr=lr(j,f,m);
+      const t=trnd(j,f,m);
+      const varPct=j>0.001?((m-j)/j*100).toFixed(1)+"%" : m>0?"+∞":"0%";
+      const varClr=m>j?"var(--cb)":m<j?"var(--cr)":"var(--cs)";
+      return{e,j,f,m,pr,t,varPct,varClr};
+    })
+    .sort((a,b)=>b.pr-a.pr)
+    .map(({e,j,f,m,pr,t,varPct,varClr})=>`<tr>
+      <td><span class="tnm">${sn(e.n)}</span></td>
+      <td>${j.toFixed(2)}</td><td>${f.toFixed(2)}</td><td>${m.toFixed(2)}</td>
+      <td><strong style="color:#B45309">${pr!=null?pr.toFixed(2):"—"}</strong></td>
+      <td><span style="color:${varClr};font-weight:700">${varPct}</span></td>
+      <td>${trendIcon(t)}</td>
+      <td>${bdg(e.c)}</td>
+    </tr>`).join("");
+}
+
+// ════════════════════════════════════════════
+//  TABLE SORT
+// ════════════════════════════════════════════
+function sortTbl(tblId,col){
+  const tbl=document.getElementById(tblId);
+  const thead=tbl.querySelector("thead");
+  const tbody=tbl.querySelector("tbody");
+  const ths=thead.querySelectorAll("th");
+  const th=ths[col];
+  const asc=th.classList.contains("asc");
+  ths.forEach(h=>{h.classList.remove("asc","desc")});
+  th.classList.add(asc?"desc":"asc");
+  const rows=[...tbody.querySelectorAll("tr")];
+  rows.sort((a,b)=>{
+    const av=parseFloat(a.querySelectorAll("td")[col]?.innerText)||0;
+    const bv=parseFloat(b.querySelectorAll("td")[col]?.innerText)||0;
+    return asc?av-bv:bv-av;
+  });
+  rows.forEach(r=>tbody.appendChild(r));
+}
+
+// ════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════
+function init(){
+  initFilters();
+  renderGeral();
+}
+document.addEventListener("DOMContentLoaded",init);
+</script>
+</body>
+</html>
